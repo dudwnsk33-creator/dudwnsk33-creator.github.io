@@ -22,7 +22,7 @@ p{margin:0}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 section{display:none;min-height:100%;flex-direction:column}
-body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,body[data-scr=confess] #confess,body[data-scr=result] #result,body[data-scr=opts] #opts{display:flex}
+body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,body[data-scr=confess] #confess,body[data-scr=result] #result,body[data-scr=opts] #opts,body[data-scr=faces] #faces{display:flex}
 .in{width:100%;max-width:680px;margin:0 auto;padding:0 16px}
 .go{display:block;width:100%;min-height:60px;border-radius:6px;background:var(--hot);color:#fff;font-weight:700;font-size:19px}
 .go:disabled{background:#3a2228;color:#b59a9d;cursor:default}
@@ -31,8 +31,11 @@ body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,
 .row{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px 0}
 @media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.t{background:var(--tile);border-radius:6px;min-height:58px;padding:8px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center}
-.t .nm{font-size:18px}.t small{font-size:13px;line-height:1.35;color:var(--mute)}
+.t{background:var(--tile);border-radius:6px;height:74px;padding:0;text-align:left;display:flex;align-items:stretch;overflow:hidden}
+.pt{flex:none;width:74px;height:74px;display:block;overflow:hidden}.pt svg,.pt img{width:100%;height:100%;display:block;object-fit:cover}
+.tx{display:flex;flex-direction:column;justify-content:center;padding:0 6px 0 10px}
+.t .nm{font-size:16px;line-height:1.15}.t small{font-size:13px;line-height:1.3;margin-top:2px;color:var(--mute)}
+@media(max-width:350px){.t,.pt{height:64px}.pt{width:56px}}
 .t[aria-pressed=true]{background:var(--pick);color:var(--pickink)}.t[aria-pressed=true] small{color:inherit}
 .t:disabled{cursor:default}
 .sw{display:flex;align-items:center;gap:12px;min-height:48px;background:none;padding:0;text-align:left}
@@ -68,15 +71,31 @@ body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,
 <div class="sky"><div class="moon"></div><svg class="town" aria-hidden="true"><use href="#town" width="1200" height="170"/></svg>
 <div class="in"><h1>세일럼<br>밤 사회자</h1><p>폰을 가운데 두면 새벽과 밤을 진행해 줘요.</p></div></div>
 <div class="in"><p class="cnt">이번 게임의 캐릭터를 골라 주세요</p><div class="grid" id="gSet"></div>
-<div class="row"><button class="sub set">소리·시간 설정</button><button class="sub" id="chk">소리 확인</button></div></div>
+<div class="row"><button class="sub set">소리·시간 설정</button><button class="sub" id="chk">소리 확인</button><button class="sub" id="fGo">초상화를 내 사진으로 바꾸기</button></div></div>
 <div class="foot"><div class="in"><button class="go" id="dawn" disabled>4명 이상 골라 주세요</button><div class="row" style="justify-content:center"><button class="sub" id="skip" hidden>새벽은 건너뛰고 낮부터</button></div></div></div>
+</section>
+
+<section id="faces">
+<style>
+#faces .top{background:var(--sky);padding:20px 0 16px}#faces h2{font-size:32px}#faces .top p{margin-top:8px}
+#fz{position:relative;margin-top:14px;border-radius:6px;overflow:hidden;background:var(--tile);cursor:crosshair;touch-action:pan-y}#fz canvas{display:block;width:100%}
+#fm{position:absolute;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 2px #0008;pointer-events:none}
+.pick1{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:14px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--hot);font-weight:700;cursor:pointer;position:relative}
+.pick1 input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.pick1:focus-within{outline:3px solid #fff}
+</style>
+<div class="top"><div class="in"><h2 id="fT"></h2><p>사진은 이 폰에만 저장되고 다른 곳으로 보내지 않아요.</p></div></div>
+<div class="in"><label class="pick1"><span id="fL">사진 고르기</span><input type="file" id="fI" accept="image/*"></label>
+<div id="fz" hidden><canvas id="fC"></canvas><div id="fm" hidden></div></div>
+<div class="o" id="fS" hidden><label for="fW"><b>자르는 크기</b></label><span></span><input type="range" id="fW" min="5" max="60" value="14"></div>
+<div class="grid" id="gFace"></div><button class="sub" id="fR">모두 기본 그림으로 되돌리기</button></div>
+<div class="foot"><div class="in"><button class="go" id="fOk">완료</button></div></div>
 </section>
 
 <section id="day">
 <style>
 #day .sky{height:170px;flex:none}#day .moon{width:58px;height:58px;left:calc(50% + 96px);top:22px}
 #day h2{font-size:34px;padding-top:22px}#day .sky .town{height:170px;bottom:-34px;left:calc(50% + 110px)}
-.dead{background:none;box-shadow:inset 0 0 0 1px #4a2c33}.dead .nm{text-decoration:line-through;color:#a98b8f}
+.dead{background:none;box-shadow:inset 0 0 0 1px #4a2c33}.dead .pt{filter:grayscale(1);opacity:.38}.dead .nm{text-decoration:line-through;color:#a98b8f}
 </style>
 <div class="sky"><div class="moon"></div><svg class="town" aria-hidden="true"><use href="#town" width="1200" height="170"/></svg><div class="in"><h2>낮</h2><p id="aliveN"></p></div></div>
 <div class="in" style="padding-top:14px"><p>사망한 사람은 이름을 눌러 표시해 주세요. 다시 누르면 취소돼요.</p><div class="grid" id="gDay"></div><button class="sw cop" role="switch"><i></i><span>경찰 카드가 공개됐어요<br><small style="color:var(--mute);font-size:13px">켜 두면 밤에 경찰 차례를 건너뛰어요</small></span></button></div>
@@ -100,6 +119,8 @@ body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,
 <div class="top"><div class="in"><h2>소리·시간 설정</h2></div></div>
 <div class="in">
 <h3>소리</h3>
+<div class="seg" id="vc" role="group" aria-label="목소리 종류" style="margin-top:12px"><button data-v="a">밝은 여자</button><button data-v="b">차분한 여자</button><button data-v="c">낮은 남자</button></div>
+<p id="vcN" style="color:var(--mute);font-size:14px" hidden>녹음 파일이 없어서 지금은 폰에 들어 있는 음성으로 말해요.</p>
 <div class="o"><label for="vv"><b>목소리 크기</b></label><output id="vvO"></output><input type="range" id="vv" min="10" max="100" step="5"></div>
 <div class="o"><label for="bv"><b>배경음 크기</b></label><output id="bvO"></output><input type="range" id="bv" min="0" max="100" step="5"></div>
 <div class="seg" id="bt" role="group" aria-label="배경음 종류"><button data-v="mix">바람과 종</button><button data-v="wind">바람만</button><button data-v="rain">빗소리</button></div>
@@ -149,14 +170,14 @@ body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,
 <section id="result">
 <style>
 #result{background:var(--ink)}#result[data-k=dead]{background:var(--sky);--ink:var(--sky)}
-#result .in.m{padding-top:16vh;padding-bottom:24px}
+#result .in.m{padding-top:6vh;padding-bottom:20px}
 #rL{font-size:18px;color:var(--mute)}#result[data-k=dead] #rL{color:#ffdcd8}
-#rN{font-size:clamp(44px,13vw,68px);margin:10px 0 14px}
+#rF{width:132px;height:132px;border-radius:8px;margin-top:14px;background:var(--tile)}#rN{font-size:clamp(40px,11.5vw,64px);margin:14px 0 10px}#result[data-k=dead] #rF{filter:grayscale(1)}
 #rS{font:800 26px/1.3 Hahmlet,serif}
-#rD{margin-top:26px;padding:0 0 0 1.1em;display:grid;gap:10px}
+#rD{margin-top:18px;padding:0 0 0 1.1em;display:grid;gap:10px}
 #result[data-k=dead] .go,#result[data-k=dead] .sw[aria-checked=true] i{background:#12070a}#result[data-k=dead] .sw i{background:#7a0e20}#result[data-k=dead] small{color:#ffdcd8!important}
 </style>
-<div class="in m"><p id="rL"></p><p class="big" id="rN">&nbsp;</p><p id="rS">&nbsp;</p><ul id="rD"></ul><div id="rC" style="margin-top:18px"><button class="sw cop" role="switch"><i></i><span>경찰 카드가 공개됐어요<br><small style="color:var(--mute);font-size:13px">켜 두면 밤에 경찰 차례를 건너뛰어요</small></span></button></div></div>
+<div class="in m"><p id="rL"></p><div id="rF" class="pt"></div><p class="big" id="rN">&nbsp;</p><p id="rS">&nbsp;</p><ul id="rD"></ul><div id="rC" style="margin-top:18px"><button class="sw cop" role="switch"><i></i><span>경찰 카드가 공개됐어요<br><small style="color:var(--mute);font-size:13px">켜 두면 밤에 경찰 차례를 건너뛰어요</small></span></button></div></div>
 <div class="foot"><div class="in"><button class="go" id="toDay">낮으로</button></div></div>
 </section>
 
@@ -166,66 +187,124 @@ body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,
 {
 const P=[["애비게일 윌리엄스","소녀"],["앤 퍼트넘","여학생"],["코튼 매더","목사"],["자일스 코리","지주"],["조지 버로우즈","괴력의 목사"],["존 프록터","농부"],["마사 코리","재봉사"],["메리 워렌","하인"],["레베카 너스","주부"],["사무엘 패리스","목사"],["사라 굿","노숙자"],["토마스 댄포스","판사"],["티투바","이야기꾼"],["윌 그릭스","의사"],["윌리엄 핍스","주지사"]];
 const $=i=>document.getElementById(i),B=document.body,KEY='salem-night';
-const DEF={vv:70,bv:50,bt:'mix',eye:4,copT:50,con:30};
+const DEF={vv:70,bv:50,bt:'mix',eye:4,copT:50,con:30,vc:'a'};
 let S={sel:[],dead:[],cop:false,scr:'setup',...DEF};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const alive=()=>S.sel.filter(i=>!S.dead.includes(i));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const tiles=(box,ids,f)=>{$(box).innerHTML=ids.map(i=>{const o=f(i)||{};return `<button class="t ${o.c||''}" data-i="${i}" aria-pressed="${!!o.on}" ${o.off?'disabled':''}><span class="nm">${P[i][0]}</span><small>${o.s||P[i][1]}</small></button>`}).join('')};
+const tiles=(box,ids,f)=>{$(box).innerHTML=ids.map(i=>{const o=f(i)||{};return `<button class="t ${o.c||''}" data-i="${i}" aria-pressed="${!!o.on}" ${o.off?'disabled':''}><span class="pt">${face(i)}</span><span class="tx"><span class="nm">${P[i][0]}</span><small>${o.s||P[i][1]}</small></span></button>`}).join('')};
 const onTile=(box,f)=>$(box).addEventListener('click',e=>{const b=e.target.closest('.t');if(b&&!b.disabled)f(+b.dataset.i)});
 
-/* ── 읽을 문장 ── voice.json(녹음 음성)이 있으면 그걸 틀고, 없으면 폰의 한국어 음성으로 읽음 */
+/* ── 초상화 ── 직접 그린 그림. 100x100, 빛은 왼쪽 위 */
+const FACE=(()=>{
+  const p=(f,d,x='')=>`<path fill="${f}" d="${d}" ${x}/>`,l=(c,d,w=2)=>`<path fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`,c=(f,x,y,r)=>`<circle fill="${f}" cx="${x}" cy="${y}" r="${r}"/>`;
+  const K='#1b0d10',W='#f7ece4';
+  const SK={a:['#f0c4a4','#d79c7c'],b:['#e2ab86','#bf8260'],c:['#9a6242','#754529'],d:['#f4d3bb','#dbab90']};
+  const body=(f,s,w=0)=>p(f,`M${6-w} 100C${8-w} 80 ${26-w} 75 41 71h18c${15+w} 4 ${33+w} 9 ${35+w} 29z`)+p(s,`M59 71c${15+w} 4 ${33+w} 9 ${35+w} 29H68c2-12-2-20-9-29z`);
+  const head=(k,o={})=>{const [a,b]=SK[k],kid=o.kid,ex=kid?8.2:7.6,ey=kid?48:46;
+    return p(b,'M43 58h14v15q-7 7-14 0z')+(kid?p(a,'M31 44c0-14 8-20 19-20s19 6 19 20-9 22-19 22-19-8-19-22z')+p(b,'M61 28c6 4 8 9 8 16 0 14-9 22-19 22 10-5 15-18 11-38z'):p(a,`M33 42c0-14 7-19 17-19s17 5 17 19c0 ${o.jaw?13:11}-5 ${o.jaw?25:24}-17 ${o.jaw?25:25}S33 ${o.jaw?55:53} 33 42z`)+p(b,`M60 26c5 3 7 8 7 16 0 11-5 25-17 25 9-6 13-19 10-41z`))
+    +(o.shut?l(K,`M${50-ex-3} ${ey}q3 2 6 0M${50+ex-3} ${ey}q3 2 6 0`,1.8):c(K,50-ex,ey,kid?2.7:2.1)+c(K,50+ex,ey,kid?2.7:2.1)+c('#fff',50-ex-.7,ey-.8,.7)+c('#fff',50+ex-.7,ey-.8,.7))
+    +l(o.bc||K,o.brow||`M${50-ex-4} ${ey-6}q4-2 7 0M${50+ex-3} ${ey-6}q4-2 7 0`,o.bw||1.8)+l(b,kid?'M50 50l-1 4h2':'M51 46l-2 8h4',1.6)+(o.lip?p(o.lip,'M45 59q3-2 5-1 2-1 5 1-5 5-10 0z'):l(o.mc||'#7a3227',o.mouth||'M45.500 60q4.500 2 9 0',1.8))+(o.age?l(b,'M40 53q-2 3-1 6M60 53q2 3 1 6M42 34h16',1.2):'')};
+  const bands=p(W,'M44 71h12l1 6-3 14h-3l-1-12-1 12h-3l-3-14z'),collar=p(W,'M37 70l13 7 13-7 9 8-14 12-8-9-8 9-14-12z')+p('#d8c6bd','M50 77l13-7 9 8-14 12z'),specs=`<g fill="#ffffff44" stroke="${K}" stroke-width="1.7"><circle cx="42.400" cy="46.500" r="5.600"/><circle cx="57.600" cy="46.500" r="5.600"/><path fill="none" d="M48 46q2-1.500 4 0M37 46l-4-1M63 46l4-1"/></g>`;
+  const A=[
+  // 애비게일: 땋은 머리 소녀
+  ['#d98a7c',()=>p('#4a2418','M28 50c-4-22 6-32 22-32s26 10 22 32z')+body('#6b2433','#521826')+head('a',{kid:1,mouth:'M46 59q4 2 8 0'})+p('#4a2418','M31 44c0-14 6-24 19-24s20 10 19 24c-3-6-8-11-19-13-9 2-16 7-19 13z')+l('#4a2418','M31 50q-6 8-4 18t-2 18M69 50q6 8 4 18t2 18',8)+l('#2f150d','M25 60l6 3M24 69l6 2M70 63l6-3M71 71l6-2',1.6)+l('#f2d14b','M23 81h7M71 81h7',4)+p(W,'M40 70q10 8 20 0l3 7q-13 8-26 0z')],
+  // 앤: 머리띠, 옆으로 묶은 밝은 머리
+  ['#3f7f86',()=>l('#d9a441','M68 36q16 4 13 22t-3 20',10)+body('#e8dccb','#c9b7a2')+head('d',{kid:1,mouth:'M46 60h8',brow:'M36 41l8 1M56 42l8-1'})+p('#d9a441','M31 46c-2-18 6-27 19-27s21 9 19 27c-2-8-5-12-9-14-8 4-18 4-24 2-3 3-4 7-5 12z')+p('#b5342f','M32 33q18-13 36 0l-1 5q-17-12-34 0z')+c('#b5342f',70,37,4)+p('#1f4f5a','M38 71l12 14 12-14 6 3-18 24-18-24z')],
+  // 코튼: 검은 스컬캡, 단발, 목사 밴드
+  ['#6d5a8a',()=>p('#5a3a22','M27 62c-4-28 4-42 23-42s27 14 23 42q-6 5-10-1l-1-26H38l-1 26q-4 6-10 1z')+body('#1d1720','#0f0b12')+bands+head('d',{jaw:1,bw:2.4,brow:'M37 41l9-1M54 40l9 1'})+p('#5a3a22','M32 46c0-10 6-15 17-16l1 1c10 1 18 5 18 15 5-18-4-27-18-27s-23 9-18 27z')+p(K,'M31 31c1-11 8-16 19-16s18 5 19 16q-19-7-38 0z')],
+  // 자일스: 흰 수염 노인, 갈색 모자
+  ['#c08a3e',()=>body('#5b4630','#43321f')+head('b',{age:1,bc:'#efe6da',bw:3,brow:'M37 41q5-3 9 0M54 41q4-3 9 0'})+p('#efe6da','M33 47q3 6 8 7 9-4 18 0 5-1 8-7c3 16-3 38-17 40-14-2-20-24-17-40z')+p('#cfc3b3','M67 47c3 16-3 38-17 40 8-8 12-20 9-33q5-1 8-7z')+l('#7a3227','M46 61q4 2 8 0',2)+p('#6b4426','M26 36c0-16 12-22 27-21 14 0 22 8 20 19 3 3 2 6-1 6-14-6-30-6-44 0-4 0-5-2-2-4z')+p('#4e2f18','M28 40c14-6 30-6 44 0l1-6q-22-8-47 1z')],
+  // 조지: 넓은 어깨, 검은 짧은 머리와 수염
+  ['#a8492f',()=>body('#26202a','#17121a',6)+p('#d79c7c','M38 56h24v16q-12 9-24 0z')+bands+head('a',{jaw:1,bw:3.2,brow:'M37 41l9 1M54 42l9-1'})+p('#1c1416','M33 45c1 24 7 27 17 27s16-3 17-27l-3 9q-5 2-8 2-6-3-12 0-3 0-8-2z')+l('#c98a70','M46 61h8',2.2)+p('#1c1416','M32 45c-3-17 4-26 18-26s21 9 18 26l-3-10q-15-5-30 0z')],
+  // 존: 밀짚모자 농부
+  ['#5f8a4a',()=>body('#8d5a34','#6e4425')+p('#e9ddc6','M41 71l9 9 9-9 3 3-8 14h-8l-8-14z')+head('b',{mouth:'M45 60q5 3 10 0',brow:'M38 41q4-2 8 0M54 41q4-2 8 0'})+p('#7b4a26','M33 48q3 8 8 8 9-4 18 0 5 0 8-8c1 12-5 22-17 22S32 60 33 48z')+l('#e2ab86','M46 61q4 1.500 8 0',2.400)+p('#e7bf5e','M12 37c10-8 22-6 24-8l3-13q11-5 22 0l3 13c2 2 14 0 24 8q-38 10-76 0z')+p('#c4983c','M50 14q6 0 11 2l3 13c2 2 14 0 24 8q-12 4-26 5 4-14-12-28z')+p('#8a3b26','M36 28q14 5 28 0l1 4q-15 5-30 0z')],
+  // 마사: 바늘 꽂은 쪽머리, 줄자
+  ['#4a6a94',()=>c('#8b8389',50,15,10)+body('#7c3f55','#5f2c40')+head('d',{age:1,brow:'M38 40q4-2 8 1M54 41q4-3 8-1'})+p('#9d959b','M32 45c-3-17 5-25 18-25s21 8 18 25q-3-10-18-13-15 3-18 13z')+p('#7a7278','M50 20c13 0 21 8 18 25q-3-10-18-13 6-5 0-12z')+l('#e8e8ee','M36 5l28 18',2)+c('#d8323f',36,5,2.600)+l('#f0d060','M38 70q-6 14-5 30M62 70q7 14 5 30',5)+l('#7a5a10','M32 80h4M31 87h4M31 94h4M64 80h4M65 87h4M65 94h4',1.300)],
+  // 메리: 겨자색 두건, 붉은 머리, 앞치마
+  ['#7fa38c',()=>body('#4f5b66','#3a444d')+p(W,'M36 80h28v20H36z')+l(W,'M38 82L33 74M62 82l5-8',4)+head('a',{brow:'M37 42q5-4 9-2M54 40q4-2 9 2',mouth:'M47 60h6'})+c('#d98d6a',40,52,1)+c('#d98d6a',43,54,1)+c('#c37a58',60,52,1)+c('#c37a58',57,54,1)+p('#b4491f','M33 42c4-8 9-10 17-10s13 2 17 10c1-8-3-14-17-14s-18 6-17 14z')+p('#d8a02c','M29 62c-7-30 3-46 21-46s28 16 21 46l-6-6c3-16 0-26-15-26S32 40 35 56z')+p('#b07c18','M50 16c18 0 28 16 21 46l-6-6c3-16 0-26-15-26 6-4 6-9 0-14z')+p('#d8a02c','M44 68l-10 9 14-3zM56 68l10 9-14-3z')+c('#b07c18',50,70,4)],
+  // 레베카: 백발, 동그란 안경, 숄
+  ['#b57a94',()=>p('#e9e4e0','M29 48c-3-22 7-31 21-31s24 9 21 31q-4 5-7 0H36q-3 5-7 0z')+body('#2f6b70','#214f54')+head('d',{age:1,bc:'#cfc7c1',mouth:'M44 59q6 4 12 0'})+specs+p('#f3efec','M32 42c0-12 8-17 18-17s18 5 18 17c-4-6-10-9-18-9s-14 3-18 9z')+p(W,'M31 27q3-13 19-13t19 13q-4 3-6 0-3 3-6 0-3 3-7 0-4 3-7 0-3 3-6 0-2 3-6 0z')+p('#3d8388','M20 82q14-10 25-11l5 13-14 16H14z')+l('#cfe6e2','M20 84l24-8M18 92l26-10',1.400)],
+  // 사무엘: 높은 청교도 모자, 가는 콧수염
+  ['#8f8f95',()=>p('#2b2226','M30 58V36h40v22l-6 2-1-20H37l-1 20z')+body('#221c20','#130f12')+collar+head('d',{brow:'M37 43l9-3M54 40l9 3',mouth:'M46 61h8'})+l('#2b2226','M43 57q4-2 7 0 3-2 7 0',2)+p('#2b2226','M48 64h4l-2 6z')+p(K,'M18 33q32-9 64 0-2 6-32 6t-32-6z')+p('#2a2024','M33 31l5-28h24l5 28q-17-5-34 0z')+p(K,'M54 3h8l5 28q-6-2-11-2z')+p('#8f8f95','M34 24q16-4 32 0l1 5q-17-4-34 0z')+`<path fill="none" stroke="#e8c050" stroke-width="1.800" d="M46 22.500h8v5h-8z"/>`],
+  // 사라: 기운 두건, 헝클어진 머리
+  ['#5c5468',()=>p('#6e6257','M22 78C16 40 28 12 50 12s34 28 28 66z')+body('#584c44','#423831')+p('#2a1c18','M32 66c-4-26 2-38 18-38s22 12 18 38l-6-10-24 1z')+head('a',{brow:'M37 40q5-1 9 2M54 42q4-3 9-2',mouth:'M46 61q4-2 8 0'})+l('#c08a6c','M38 50q3 2 6 1M56 51q3 1 6-1',1.200)+l('#2a1c18','M50 27q-10 3-15 16M50 27q-3 7-9 11M50 27q9 3 14 15M52 27q0 8 4 12',3)+p('#7d7064','M50 12C28 12 17 40 24 74l8 2c-5-28 2-46 18-46s23 18 18 46l8-2C83 40 72 12 50 12z')+p('#5f5449','M50 12c22 0 33 28 26 62l-8 2c5-28-2-46-18-46 6-6 5-12 0-18z')+p('#a5544a','M64 24l9 3-1 10-9-3z')+l(W,'M64 27l-2-1M67 24v-2M73 31l2 1M68 37l-1 2',1.200)],
+  // 토마스: 흰 법관 가발, 붉은 법복
+  ['#2f4a5c',()=>p('#e6e1dc','M24 84c-6-10 0-16-2-24-3-8 2-12 1-20 1-18 12-28 27-28s26 10 27 28c-1 8 4 12 1 20-2 8 4 14-2 24-8 4-14-2-14-10V38H38v36c0 8-6 14-14 10z')+body('#a01d2e','#7a1220')+head('b',{age:1,bc:'#e6e1dc',bw:2.600,mouth:'M45 61q5-2 10 0'})+p('#f3efeb','M31 46c-2-20 6-31 19-31s21 11 19 31c-3-6-4-13-10-15-5 3-13 3-18 0-6 2-7 9-10 15z')+l('#c9c1ba','M26 46q5 2 9 0M25 56q5 3 10 0M25 66q5 3 11 0M26 76q5 3 10 0M65 46q5 2 9 0M65 56q5 3 10 0M64 66q6 3 11 0M64 76q5 3 10 0M50 16v14',1.600)+p(W,'M43 71h14l3 8-5 4 3 6-8 6-8-6 3-6-5-4z')],
+  // 티투바: 주황 머릿수건, 구슬 목걸이
+  ['#d6a94f',()=>body('#355f58','#264842')+head('c',{lip:'#7a2f2a',brow:'M37 41q5-3 9-1M54 40q4-2 9 1'})+p('#d9552b','M30 40c-3-20 7-29 20-29s23 9 20 29q-6-10-20-10t-20 10z')+p('#b03f1b','M52 11c12 1 21 10 18 29q-6-10-20-10 8-7 2-19z')+p('#d9552b','M46 13c-8-12-18-6-12 2zM52 12c4-12 16-8 10 1z')+c('#b03f1b',49,13,4.500)+l('#f6d27a','M33 31q17-11 34 0M36 23q14-9 28 0',2)+['37,74','41,78','46,80.500','51,81','56,80','60,77.500','63,74'].map((q,i)=>c(i%2?'#f6d27a':'#d8323f',...q.split(','),2.500)).join('')],
+  // 윌: 안경 쓴 의사, 콧수염
+  ['#7c9a5e',()=>p('#8a8078','M30 56c-5-14-2-24 3-28h34c5 4 8 14 3 28l-5-2V38H35v16z')+body('#3a3f36','#282c25')+p(W,'M42 71l8 10 8-10 4 2-9 17h-6l-9-17z')+p('#7a1f2c','M46 79l4 3 4-3v7l-4-3-4 3z')+head('d',{age:1,bc:'#8a8078'})+specs+p('#8a8078','M40 59q5-6 10-2 5-4 10 2-5 3-10-1-5 4-10 1z')],
+  // 윌리엄: 금테 삼각모, 남색 제복
+  ['#c9b9a0',()=>p('#5b3320','M27 74c-6-14-3-36 4-44h38c7 8 10 30 4 44q-6 4-10-2V40H37v32q-4 6-10 2z')+body('#22335e','#172444')+p('#d9ad3f','M39 72l-9 28h5l9-27zM61 72l9 28h-5l-9-27z')+p(W,'M43 71h14l2 9-9 9-9-9z')+head('a',{brow:'M38 41q4-2 8-1M54 40q4-1 8 1',mouth:'M45 60q6 2 10-1'})+p('#1b2746','M16 34c6-4 14-20 34-20s28 16 34 20c-8 6-18-2-34-2s-26 8-34 2z')+p('#121b33','M50 14c20 0 28 16 34 20-8 6-18-2-34-2 8-6 8-12 0-18z')+l('#d9ad3f','M16 34c8 6 18-2 34-2s26 8 34 2',2.600)+c('#c22a36',33,26,3.600)]
+  ];
+  return i=>`<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${A[i][0]}"/>${A[i][1]()}</svg>`;
+})();
+/* 내 사진: 이 폰에만 저장 */
+let F={};try{F=JSON.parse(localStorage.getItem('salem-face'))||{}}catch{}
+for(const k in F)if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(F[k]))delete F[k];
+const face=i=>F[i]?`<img src="${F[i]}" alt="">`:FACE(i);
+
+/* ── 읽을 문장 ── 녹음 음성(voice.json)을 틀고, 그 파일이 없으면 폰의 한국어 음성으로 읽음 */
 const L={
- "d1": "새벽입니다. 모두 눈을 감아 주세요.",
- "d2": "마녀들은 눈을 뜨고, 검은 고양이 카드를 줄 사람을 화면에서 골라 주세요. 자기 자신을 골라도 됩니다.",
- "n1": "밤이 되었습니다. 모두 눈을 감아 주세요.",
- "n2": "마녀 카드가 있거나, 한 번이라도 가진 적이 있는 사람은 눈을 떠 주세요. 오늘 밤 죽일 사람을 화면에서 골라 주세요.",
- "wc": "마녀들은 눈을 감아 주세요.",
- "p1": "경찰은 눈을 뜨고, 판사봉을 줄 사람을 화면에서 골라 주세요. 자기 자신은 고를 수 없습니다.",
- "pc": "경찰은 눈을 감아 주세요.",
- "op": "모두 눈을 떠 주세요.",
- "rw": "아직 고르지 않았습니다. 이름을 누른 다음, 확정 버튼을 눌러 주세요.",
- "g0": "판사봉을 받은 사람은 없습니다.",
- "cf": "마녀가 지목한 사람을 공개하기 전에, 자백할 사람은 자기 재판 카드 한 장을 공개해 주세요.",
- "t10": "십 초 남았습니다.",
- "tu": "자백 시간이 끝났습니다.",
- "dead": "사망했습니다. 남은 재판 카드를 모두 공개해 주세요.",
- "live": "하지만, 살아남았습니다.",
- "chk": "세일럼에 오신 것을 환영합니다. 이 목소리가 잘 들리나요?"
+ "d1": "아직 어두운 새벽이에요. 모두 눈을 감아 주세요.",
+ "d2": "마녀들은 조용히 눈을 떠 주세요. 검은 고양이를 누구에게 보낼까요? 화면에서 골라 주세요. 자기 자신도 괜찮아요.",
+ "n1": "세일럼에 밤이 찾아왔어요. 모두 눈을 감아 주세요.",
+ "n2": "마녀 카드를 가졌거나, 한 번이라도 가졌던 사람은 눈을 떠 주세요. 오늘 밤, 누구를 죽일까요? 화면에서 골라 주세요.",
+ "wc": "좋아요. 마녀들은 다시 눈을 감아 주세요.",
+ "p1": "이제 경찰이 눈을 뜰 차례예요. 오늘 밤 지켜 줄 사람에게 판사봉을 주세요. 자기 자신은 고를 수 없어요.",
+ "pc": "좋아요. 경찰도 눈을 감아 주세요.",
+ "op": "이제 모두 눈을 떠 주세요.",
+ "rw": "아직 아무도 고르지 않았어요. 이름을 누르고, 확정을 눌러 주세요.",
+ "g0": "오늘 밤, 판사봉을 받은 사람은 없어요.",
+ "cf": "마녀가 누구를 노렸는지 알려 드리기 전에, 자백할 기회를 드릴게요. 자백할 사람은 재판 카드 한 장을 공개해 주세요.",
+ "t10": "이제 십 초 남았어요.",
+ "tu": "자백 시간이 끝났어요.",
+ "dead": "안타깝게도, 목숨을 잃었어요. 남은 재판 카드를 모두 공개해 주세요.",
+ "live": "하지만, 무사히 살아남았어요.",
+ "chk": "세일럼에 오신 걸 환영해요. 제 목소리가 잘 들리나요?"
 };
-P.forEach(([n],i)=>{L['c'+i]=`검은 고양이 카드를 받을 사람은, ${n}입니다.`;L['g'+(i+1)]=`판사봉을 받은 사람은, ${n}입니다.`;L['w'+i]=`마녀가 지목한 사람은, ${n}입니다.`});
-for(const [k,t] of [[15,'십오 초'],[20,'이십 초'],[30,'삼십 초'],[45,'사십오 초'],[60,'일 분'],[90,'일 분 삼십 초'],[120,'이 분']])L['s'+k]=`시간은 ${t}입니다.`;
+P.forEach(([n],i)=>{L['c'+i]=`검은 고양이를 받은 사람은, ${n}.`;L['g'+(i+1)]=`판사봉을 받은 사람은, ${n}.`;L['w'+i]=`마녀가 고른 사람은, ${n}.`});
+for(const [k,t] of [[15,'십오 초'],[20,'이십 초'],[30,'삼십 초'],[45,'사십오 초'],[60,'일 분'],[90,'일 분 삼십 초'],[120,'이 분']])L['s'+k]=`지금부터 ${t} 동안 기다릴게요.`;
 const TTS=window.speechSynthesis;
-const koVoice=()=>{const a=(TTS?.getVoices()||[]).filter(v=>/^ko/i.test(v.lang));return a.find(v=>/premium|enhanced|yuna|google/i.test(v.name+v.voiceURI))||a[0]};
+const koVoice=()=>{const a=(TTS?.getVoices()||[]).filter(v=>/^ko/i.test(v.lang)),r=v=>{const n=v.name+v.voiceURI;return /premium|프리미엄/i.test(n)?0:/enhanced|고품질|향상/i.test(n)?1:/google|yuna|유나/i.test(n)?2:3};return a.sort((x,y)=>r(x)-r(y))[0]};
 TTS?.getVoices();
-const speak=(k,q)=>new Promise(r=>setTimeout(()=>{if(q!==sq)return r();const u=new SpeechSynthesisUtterance(L[k]),v=koVoice();u.lang='ko-KR';if(v)u.voice=v;u.rate=.95;u.volume=Math.min(1,S.vv/70);u.onend=u.onerror=r;speak.u=u;TTS.speak(u);setTimeout(r,L[k].length*230+2500)},80));
+const speak=k=>new Promise(r=>{const u=new SpeechSynthesisUtterance(L[k]),v=koVoice();u.lang='ko-KR';if(v)u.voice=v;u.volume=Math.min(1,S.vv/70);u.onend=u.onerror=r;speak.u=u;TTS.speak(u);setTimeout(r,L[k].length*230+2500)});
 
 /* ── 소리 ── */
-let V=null,ctx=null,master,vg,bgv,bg,cur=null;
+let ctx=null,master,vg,bgv,bg,cur=null,lastEnd=0;const bufs={};
 const vGain=()=>(S.vv/70)**2,bGain=()=>(S.bv/50)**1.6*(S.bt==='rain'?.16:.26);
 const levels=()=>{if(ctx){vg.gain.setTargetAtTime(vGain(),ctx.currentTime,.05);bgv.gain.setTargetAtTime(bGain(),ctx.currentTime,.05)}};
-const bufs={};
-const voices=(async()=>{const r=await fetch('voice.json');if(!r.ok)throw 0;V=await r.json()})().catch(()=>{V={};if(!TTS)$('chk').textContent='이 브라우저는 음성을 지원하지 않아요'});
+let all=null; // voice.json = {a:{문장키:mp3},b:{…},c:{…}}
+const load=()=>all??=(async()=>{for(let n=0;;n++){try{const r=await fetch('voice.json');if(r.status===404)return {};if(!r.ok)throw 0;const v=await r.json();return v.n1?{a:v}:v}catch{if(n>1){all=null;return {}}await wait(800)}}})();
+const voice=async c=>(await load())[c]||{};
 function wake(){ // 버튼을 누른 순간에만 불러야 브라우저가 소리를 허용함
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(A){ctx=new A();master=ctx.createDynamicsCompressor();master.threshold.value=-8;master.knee.value=6;master.ratio.value=16;master.attack.value=.003;master.release.value=.2;master.connect(ctx.destination);
-    vg=ctx.createGain();bgv=ctx.createGain();vg.gain.value=vGain();bgv.gain.value=bGain();vg.connect(master);bgv.connect(master)}}
+    vg=ctx.createGain();bgv=ctx.createGain();vg.gain.value=vGain();bgv.gain.value=bGain();vg.connect(master);bgv.connect(master);
+    // 들리지 않는 신호를 계속 흘려 스피커가 잠들지 않게 함(첫마디 잘림 방지)
+    const kb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),kd=kb.getChannelData(0);for(let i=0;i<kd.length;i++)kd[i]=(Math.random()-.5)*.0012;const ks=ctx.createBufferSource();ks.buffer=kb;ks.loop=true;ks.connect(ctx.destination);ks.start()}}
   ctx?.resume?.();$('awake').play?.().catch(()=>{});
   if(TTS&&!wake.ok){wake.ok=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;TTS.speak(u)}
   navigator.wakeLock?.request('screen').catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&S.scr!=='setup'){ctx.resume();$('awake').play().catch(()=>{});navigator.wakeLock?.request('screen').catch(()=>{})}});
-async function buf(k){if(bufs[k])return bufs[k];const s=atob(V[k]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return bufs[k]=await new Promise((y,n)=>ctx.decodeAudioData(a.buffer,y,n))}
+async function buf(k,c=S.vc){const id=c+k;if(bufs[id])return bufs[id];const s=atob((await voice(c))[k]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return bufs[id]=await new Promise((y,n)=>ctx.decodeAudioData(a.buffer,y,n))}
 let sq=0;const hush=()=>{sq++;try{cur?.stop()}catch{}cur=null;TTS?.cancel()};
-async function say(k){
-  hush();const q=sq;await Promise.race([voices,wait(8000)]);if(q!==sq)return;
-  let b;try{b=ctx&&V?.[k]&&await buf(k)}catch{}
-  if(q!==sq)return;
-  if(!b){if(!TTS)return wait(2600);bg?.gain.gain.setTargetAtTime(.3,ctx.currentTime,.15);await speak(k,q);bg?.gain.gain.setTargetAtTime(1,ctx.currentTime,.4);return}
-  const n=ctx.createBufferSource();n.buffer=b;n.connect(vg);cur=n;
-  bg?.gain.gain.setTargetAtTime(.3,ctx.currentTime,.15);n.start();
-  await Promise.race([new Promise(r=>n.onended=r),wait(b.duration*1000+400)]);
-  bg?.gain.gain.setTargetAtTime(1,ctx.currentTime,.4);
+const duck=(v,t)=>bg?.gain.gain.setTargetAtTime(v,ctx.currentTime,t);
+function chime(){const t=ctx.currentTime+.02;for(const [h,v] of [[523.3,.16],[784,.1],[1046.5,.03]]){const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.value=h;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.03);e.gain.exponentialRampToValueAtTime(.0001,t+1.3);o.connect(e);e.connect(vg);o.start(t);o.stop(t+1.4)}}
+async function say(k){ // 배경음을 먼저 낮추고 → 종소리 → 말. 말이 배경음에 묻히거나 첫마디가 잘리지 않게 하는 순서
+  hush();const q=sq,no=()=>q!==sq;let b=null;
+  if(ctx&&ctx.state!=='running')await Promise.race([ctx.resume(),wait(600)]);
+  try{b=ctx&&(await Promise.race([voice(S.vc),wait(8000)]))?.[k]?await buf(k):null}catch{}
+  if(no())return;
+  if(!b&&!TTS)return wait(2600);
+  duck(.16,.12);
+  if(performance.now()-lastEnd>1600){if(ctx)chime();await wait(750)}else await wait(250);
+  if(no())return;
+  if(b){const n=ctx.createBufferSource();n.buffer=b;n.connect(vg);cur=n;n.start();await Promise.race([new Promise(r=>n.onended=r),wait(b.duration*1000+400)])}
+  else await speak(k);
+  if(no())return;lastEnd=performance.now();await wait(200);if(!no())duck(1,.6);
 }
 function bgOn(){ // 바람 + 낮은 울림 + 드문 종소리
   if(!ctx||bg)return;
@@ -276,7 +355,8 @@ async function eyes(ck,line,first){shut('모두 눈을<br>감아 주세요');$('
 async function wake2(ck){shut('모두 눈을<br>떠 주세요');bgOff();await say('op');ck();await wait(900);ck()}
 async function close(ck,t,k,p){shut(t,p);await wait(1200);ck();await say(k);ck();await wait(S.eye*1000);ck()}
 
-function result(label){const r=$('result');r.dataset.k='';$('rL').textContent=label;$('rN').innerHTML=$('rS').innerHTML='&nbsp;';$('rD').innerHTML='';$('rC').hidden=true;$('toDay').hidden=true;show('result')}
+function result(label){const r=$('result');r.dataset.k='';$('rL').textContent=label;$('rN').innerHTML=$('rS').innerHTML='&nbsp;';$('rF').innerHTML='';$('rD').innerHTML='';$('rC').hidden=true;$('toDay').hidden=true;show('result')}
+const who=i=>{if(B.dataset.scr==='result'&&$('rN').textContent!==P[i][0]){$('rN').textContent=P[i][0];$('rF').innerHTML=face(i)}};
 const notes=a=>{$('rD').innerHTML=a.map(x=>`<li>${x}</li>`).join('')};
 
 const dawn=async ck=>{
@@ -284,8 +364,7 @@ const dawn=async ck=>{
   await eyes(ck,'d1');
   const c=await pick('witch','검은 고양이를 줄 사람','자기 자신을 골라도 돼요. 마녀가 둘 이상이면 손짓으로 정한 뒤 한 명이 눌러 주세요.','확정','d2');ck();
   await close(ck,'마녀들은 눈을<br>감아 주세요','wc','witch');await wake2(ck);
-  result('검은 고양이를 받은 사람');setTimeout(()=>{if(B.dataset.scr==='result')$('rN').textContent=P[c][0]},1500);await say('c'+c);ck();
-  $('rN').textContent=P[c][0];$('rS').textContent='시작 플레이어입니다';
+  result('검은 고양이를 받은 사람');const nm=setTimeout(()=>who(c),2500);await say('c'+c);ck();clearTimeout(nm);who(c);$('rS').textContent='시작 플레이어입니다';
   notes(['검은 고양이 카드를 이 사람 앞에 앞면으로 놓아 주세요.','이 사람부터 시계 방향으로 차례를 진행합니다.']);$('toDay').hidden=false;S.scr='day';save();
 };
 const night=async ck=>{
@@ -297,7 +376,7 @@ const night=async ck=>{
   await wake2(ck);
   await confess(ck,g);ck();
   const safe=g===t||imm.includes(t);
-  result('마녀가 지목한 사람');const nm=setTimeout(()=>{if(B.dataset.scr==='result')$('rN').textContent=P[t][0]},1500);await say('w'+t);ck();clearTimeout(nm);$('rN').textContent=P[t][0];
+  result('마녀가 지목한 사람');const nm=setTimeout(()=>who(t),2500);await say('w'+t);ck();clearTimeout(nm);who(t);
   await wait(900);ck();
   if(!safe){S.dead.push(t);$('result').dataset.k='dead'}
   S.scr='day';save();
@@ -306,7 +385,7 @@ const night=async ck=>{
   $('rC').hidden=S.cop;cops();$('toDay').hidden=false;say(safe?'live':'dead');
 };
 function confess(ck,g){return new Promise(async(res,rej)=>{
-  imm=[];const me=run,ids=alive(),draw=()=>tiles('gCon',ids,i=>i===g?{off:1,s:'판사봉으로 보호됨'}:{on:imm.includes(i),s:imm.includes(i)?'자백 또는 망명':0});draw();
+  imm=[];const me=run,ids=alive(),draw=()=>tiles('gCon',ids,i=>i===g?{off:1,s:'판사봉 받음'}:{on:imm.includes(i),s:imm.includes(i)?'자백 또는 망명':0});draw();
   tapCon=i=>{imm=imm.includes(i)?imm.filter(x=>x!==i):[...imm,i];draw()};
   $('gvT').textContent=g>=0?`판사봉은 ${P[g][0]} 앞에 놓아 주세요`:S.cop?'경찰 카드가 공개되어 판사봉은 쓰지 않습니다':'이번 밤에는 판사봉을 받은 사람이 없습니다';
   const C=S.con;$('sec').textContent=C;$('bar').style.transform='';show('confess');
@@ -325,17 +404,34 @@ const sec=v=>v?(v>=60?`${Math.floor(v/60)}분${v%60?` ${v%60}초`:''}`:`${v}초`
 const TM=[['eye','눈 감는 시간','눈을 감은 뒤 다음 안내까지',[2,3,4,5,6,8,10]],['copT','경찰이 고르는 시간','시간이 지나면 다음으로 넘어가요',[20,30,40,50,60,90,0]],['con','자백 시간','룰북 모래시계는 30초예요',[15,20,30,45,60,90,120]]];
 $('times').innerHTML=TM.map(([k,t,h])=>`<div class="o"><b>${t}</b><small>${h}</small><div class="st" data-k="${k}"><button data-d="-1" aria-label="${t} 줄이기">−</button><output id="${k}O"></output><button data-d="1" aria-label="${t} 늘리기">+</button></div></div>`).join('');
 function opts(){for(const k of ['vv','bv']){$(k).value=S[k];$(k+'O').textContent=S[k]?S[k]+'%':'끔'}
-  $('bt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.bt));
+  for(const k of ['bt','vc'])$(k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
+  const c=S.vc;voice(c).then(v=>{if(c===S.vc)$('vcN').hidden=!!v.n1});
   for(const [k,,,a] of TM){$(k+'O').textContent=sec(S[k]);const i=a.indexOf(S[k]),[m,p]=document.querySelectorAll(`[data-k=${k}] button`);m.disabled=i<=0;p.disabled=i===a.length-1}
   levels();save()}
 let tryT=0;const tryStop=()=>{clearTimeout(tryT);tryT=0;hush();bgOff();$('tryB').textContent='같이 들어 보기'};
 $('tryB').onclick=async()=>{if(tryT)return tryStop();wake();const me=++run;bgOn();$('tryB').textContent='멈추기';tryT=setTimeout(tryStop,14000);await wait(1800);if(me===run&&tryT)say('n1')};
 for(const k of ['vv','bv'])$(k).oninput=()=>{S[k]=+$(k).value;opts()};
+$('vc').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.vc=v;opts();wake();if(!tryT){++run;say('chk')}else say('n1')};
 $('bt').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.bt=v;opts();if(tryT){bgOff();bgOn()}};
 $('times').onclick=e=>{const d=+e.target.dataset.d;if(!d)return;const k=e.target.parentNode.dataset.k,a=TM.find(t=>t[0]===k)[3];S[k]=a[Math.max(0,Math.min(a.length-1,a.indexOf(S[k])+d))];opts()};
 $('reset').onclick=()=>{Object.assign(S,DEF);opts();if(tryT){bgOff();bgOn()}};
 document.querySelectorAll('.set').forEach(b=>b.onclick=()=>{opts();show('opts')});
 $('optOk').onclick=()=>{++run;tryStop();if(S.scr==='day'){day();show('day')}else{setup();show('setup')}};
+
+/* ── 내 사진 ── 이름을 고르고 사진에서 얼굴을 누르면 그 자리를 잘라 저장하고 다음 이름으로 넘어감 */
+let fi=0,fimg=null;
+const fsave=()=>{try{localStorage.setItem('salem-face',JSON.stringify(F))}catch{$('fL').textContent='저장 공간이 모자라요. 사진을 줄여 주세요'}};
+function faces(){$('fT').textContent=fimg?`${P[fi][0]}의 얼굴을 눌러 주세요`:'초상화를 내 사진으로';tiles('gFace',P.map((_,i)=>i),i=>({on:fimg&&i===fi,s:F[i]?'내 사진':0}));$('fR').hidden=!Object.keys(F).length}
+$('fGo').onclick=()=>{const n=P.findIndex((_,i)=>!F[i]);fi=n<0?0:n;faces();show('faces')};
+$('fI').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=new Image(),u=URL.createObjectURL(f);
+  m.onload=()=>{const k=Math.min(1,1800/Math.max(m.naturalWidth,m.naturalHeight)),c=$('fC');c.width=m.naturalWidth*k;c.height=m.naturalHeight*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(u);fimg=c;$('fz').hidden=$('fS').hidden=false;$('fm').hidden=true;$('fL').textContent='다른 사진 고르기';faces()};
+  m.onerror=()=>{URL.revokeObjectURL(u);$('fL').textContent='이 사진은 열 수 없어요. 다른 사진을 골라 주세요'};m.src=u};
+$('fC').onclick=e=>{const c=fimg,r=c.getBoundingClientRect(),k=c.width/r.width,w=c.width*$('fW').value/100,x=Math.max(0,Math.min(c.width-w,(e.clientX-r.left)*k-w/2)),y=Math.max(0,Math.min(c.height-w,(e.clientY-r.top)*k-w/2)),o=document.createElement('canvas');
+  o.width=o.height=220;o.getContext('2d').drawImage(c,x,y,w,w,0,0,220,220);F[fi]=o.toDataURL('image/jpeg',.86);fsave();
+  const m=$('fm');m.hidden=false;m.style.cssText=`left:${x/k}px;top:${y/k}px;width:${w/k}px;height:${w/k}px`;
+  if(fi<P.length-1)fi++;faces()};
+onTile('gFace',i=>{fi=i;faces()});
+$('fOk').onclick=()=>{fimg=null;$('fz').hidden=$('fS').hidden=true;$('fL').textContent='사진 고르기';setup();show('setup')};
 
 /* ── 버튼 ── */
 const two=(b,txt,sure,f)=>{let t=0;b.addEventListener('click',()=>{if(t){clearTimeout(t);t=0;b.textContent=txt;f()}else{b.textContent=sure;t=setTimeout(()=>{t=0;b.textContent=txt},3000)}})};
@@ -348,13 +444,14 @@ $('dawn').onclick=()=>go(dawn);$('nite').onclick=()=>go(night);
 $('skip').onclick=()=>{S.dead=[];S.cop=false;day();show('day')};
 $('toDay').onclick=()=>{++run;hush();day();show('day')};
 two($('stop'),'멈추기','한 번 더 누르면 멈춰요',()=>{++run;choose=null;hush();bgOff();if(S.scr==='day'){day();show('day')}else{setup();show('setup')}});
+two($('fR'),'모두 기본 그림으로 되돌리기','한 번 더 누르면 되돌려요',()=>{F={};fsave();fi=0;faces()});
 two($('fresh'),'새 게임','한 번 더 누르면 처음으로',()=>{S.dead=[];S.cop=false;setup();show('setup')});
 
+setTimeout(()=>voice(S.vc),300);
 /* 무음 반복 재생: 아이폰 무음 모드에서도 배경음이 나오게 함 */
 {const n=8000,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);$('awake').src=URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}))}
 /* 아이폰 홈 화면 아이콘은 PNG만 되므로 icon.svg를 그려서 넣음 */
 {const m=new Image();m.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(m,0,0,180,180);const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.append(l)}catch{}};m.src='icon.svg'}
-
 const start=d=>{let s=d?.sel?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(s?.bgm===false&&s.bv==null)s.bv=0; // 예전 저장값(배경음 끔) 이어받기
   if(s&&Array.isArray(s.sel))S={...S,...s,sel:s.sel.filter(i=>P[i]),dead:(s.dead||[]).filter(i=>P[i])};
