@@ -122,8 +122,9 @@ body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,
 <div class="seg" id="vc" role="group" aria-label="목소리 종류" style="margin-top:12px"><button data-v="a">밝은 여자</button><button data-v="b">차분한 여자</button><button data-v="c">낮은 남자</button></div>
 <p id="vcN" style="color:var(--mute);font-size:14px" hidden>녹음 파일이 없어서 지금은 폰에 들어 있는 음성으로 말해요.</p>
 <div class="o"><label for="vv"><b>목소리 크기</b></label><output id="vvO"></output><input type="range" id="vv" min="10" max="100" step="5"></div>
-<div class="o"><label for="bv"><b>배경음 크기</b></label><output id="bvO"></output><input type="range" id="bv" min="0" max="100" step="5"></div>
-<div class="seg" id="bt" role="group" aria-label="배경음 종류"><button data-v="mix">바람과 종</button><button data-v="wind">바람만</button><button data-v="rain">빗소리</button></div>
+<div class="o"><label for="mv"><b>피아노 곡 크기</b></label><output id="mvO"></output><input type="range" id="mv" min="0" max="100" step="5"></div>
+<div class="o"><label for="bv"><b>자연음 크기</b></label><output id="bvO"></output><input type="range" id="bv" min="0" max="100" step="5"></div>
+<div class="seg" id="bt" role="group" aria-label="자연음 종류" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="wind">밤바람</button><button data-v="rain">비와 먼 천둥</button></div>
 <button class="try" id="tryB">같이 들어 보기</button>
 <h3>시간</h3>
 <div id="times"></div>
@@ -187,7 +188,7 @@ body[data-scr=setup] #setup,body[data-scr=day] #day,body[data-scr=night] #night,
 {
 const P=[["애비게일 윌리엄스","소녀"],["앤 퍼트넘","여학생"],["코튼 매더","목사"],["자일스 코리","지주"],["조지 버로우즈","괴력의 목사"],["존 프록터","농부"],["마사 코리","재봉사"],["메리 워렌","하인"],["레베카 너스","주부"],["사무엘 패리스","목사"],["사라 굿","노숙자"],["토마스 댄포스","판사"],["티투바","이야기꾼"],["윌 그릭스","의사"],["윌리엄 핍스","주지사"]];
 const $=i=>document.getElementById(i),B=document.body,KEY='salem-night';
-const DEF={vv:70,bv:50,bt:'mix',eye:4,copT:50,con:30,vc:'a'};
+const DEF={vv:70,mv:60,bv:40,bt:'wind',eye:4,copT:50,con:30,vc:'a'};
 let S={sel:[],dead:[],cop:false,scr:'setup',...DEF};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const alive=()=>S.sel.filter(i=>!S.dead.includes(i));
@@ -272,16 +273,16 @@ TTS?.getVoices();
 const speak=k=>new Promise(r=>{const u=new SpeechSynthesisUtterance(L[k]),v=koVoice();u.lang='ko-KR';if(v)u.voice=v;u.volume=Math.min(1,S.vv/70);u.onend=u.onerror=r;speak.u=u;TTS.speak(u);setTimeout(r,L[k].length*230+2500)});
 
 /* ── 소리 ── */
-let ctx=null,master,vg,bgv,bg,cur=null,lastEnd=0;const bufs={};
-const vGain=()=>(S.vv/70)**2,bGain=()=>(S.bv/50)**1.6*(S.bt==='rain'?.16:.26);
-const levels=()=>{if(ctx){vg.gain.setTargetAtTime(vGain(),ctx.currentTime,.05);bgv.gain.setTargetAtTime(bGain(),ctx.currentTime,.05)}};
+let ctx=null,master,vg,bgv,mg,bg,cur=null,lastEnd=0;const bufs={};
+const vGain=()=>(S.vv/70)**2,bGain=()=>(S.bv/40)**1.6*(S.bt==='rain'?.26:.23),mGain=()=>(S.mv/60)**1.6*.75;
+const levels=()=>{if(ctx){vg.gain.setTargetAtTime(vGain(),ctx.currentTime,.05);bgv.gain.setTargetAtTime(bGain(),ctx.currentTime,.05);mg.gain.setTargetAtTime(mGain(),ctx.currentTime,.05)}};
 let all=null; // voice.json = {a:{문장키:mp3},b:{…},c:{…}}
 const load=()=>all??=(async()=>{for(let n=0;;n++){try{const r=await fetch('voice.json');if(r.status===404)return {};if(!r.ok)throw 0;const v=await r.json();return v.n1?{a:v}:v}catch{if(n>1){all=null;return {}}await wait(800)}}})();
 const voice=async c=>(await load())[c]||{};
 function wake(){ // 버튼을 누른 순간에만 불러야 브라우저가 소리를 허용함
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(A){ctx=new A();master=ctx.createDynamicsCompressor();master.threshold.value=-8;master.knee.value=6;master.ratio.value=16;master.attack.value=.003;master.release.value=.2;master.connect(ctx.destination);
-    vg=ctx.createGain();bgv=ctx.createGain();vg.gain.value=vGain();bgv.gain.value=bGain();vg.connect(master);bgv.connect(master);
+    vg=ctx.createGain();bgv=ctx.createGain();vg.gain.value=vGain();bgv.gain.value=bGain();mg=ctx.createGain();mg.gain.value=mGain();vg.connect(master);bgv.connect(master);mg.connect(master);
     // 들리지 않는 신호를 계속 흘려 스피커가 잠들지 않게 함(첫마디 잘림 방지)
     const kb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),kd=kb.getChannelData(0);for(let i=0;i<kd.length;i++)kd[i]=(Math.random()-.5)*.0012;const ks=ctx.createBufferSource();ks.buffer=kb;ks.loop=true;ks.connect(ctx.destination);ks.start()}}
   ctx?.resume?.();$('awake').play?.().catch(()=>{});
@@ -289,10 +290,89 @@ function wake(){ // 버튼을 누른 순간에만 불러야 브라우저가 소�
   navigator.wakeLock?.request('screen').catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&S.scr!=='setup'){ctx.resume();$('awake').play().catch(()=>{});navigator.wakeLock?.request('screen').catch(()=>{})}});
+/* ── 배경 소리 ── 녹음 파일 없이 코드로 연주함. 한 번 만들어 두고 반복 재생 */
+const SR=(()=>{try{new OfflineAudioContext(2,8,32000);return 32000}catch{return 44100}})();
+const seed=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// 돌로 된 예배당 같은 울림: 시간이 갈수록 높은 소리부터 사라짐
+function hall(c,sec){const n=sec*SR|0,b=c.createBuffer(2,n,SR);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch),r=seed(7+ch);let y=0,e=0;for(let i=0;i<n;i++){const t=i/SR,k=.5*Math.exp(-t*1.5)+.035;y+=k*((r()*2-1)-y);d[i]=y*Math.exp(-6.2*t/sec)*Math.min(1,t/.018);e+=d[i]*d[i]}const g=1/Math.sqrt(e);for(let i=0;i<n;i++)d[i]*=g}return b}
+// 여운이 처음으로 이어지게 접어서 끊김 없는 반복으로 만듦
+async function fold(oc,len){const x=await oc.startRendering(),n=len*SR|0,b=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:SR});for(let ch=0;ch<2;ch++){const s=x.getChannelData(ch),d=b.getChannelData(ch);d.set(s.subarray(0,n));for(let i=n;i<s.length;i++)d[i-n]+=s[i]}
+  let e=0;for(let ch=0;ch<2;ch++)for(const v of b.getChannelData(ch))e+=v*v;e=.1/Math.sqrt(e/n/2);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]*=e}return b}
+
+/* 피아노 곡 (D단조, 느린 3박). 마디마다 "왼손 세 음 | 오른손 음:박". 17~20마디는 중세 성가 '진노의 날' 첫머리 */
+const SONG=`D2 A2 F3|A4:0 F4:2
+C2 A2 F3|E4:0 D4:2
+Bb1 F2 D3|D4:0 F4:1.5 D4:2
+A1 E2 C#3|C#4:0
+D2 A2 F3|D4:0 F4:1 A4:2
+G1 D2 Bb2|Bb4:0 A4:2 G4:2.5
+A1 E2 D3|A4:0 D4:1.5
+A1 E2 G3|E4:0 C#4:1
+D2 A2 F3|D5:0 A4:2
+C2 G2 E3|G4:0 E4:2
+Bb1 F2 D3|F4:0 G4:1.5 F4:2
+A1 F2 C3|A4:0 C4:2
+G1 D2 Bb2|Bb3:0 D4:1 G4:2
+F1 D2 A2|F4:0 E4:2 D4:2.5
+Eb2 Bb2 G3|Eb4:0 G4:1.5
+A1 E2 G3|E4:0 C#4:1
+F2 - -|F3:0 E3:2 E2:2 D5:1
+F2 - -|F3:0 D3:2 D2:2 A4:1
+E2 - -|E3:0 C3:2 C2:2 G4:1
+D2 - A2|D3:0 F4:1
+Bb1 F2 D3|F4:0 D4:2
+G1 D2 Bb2|Bb3:0 D4:1
+A1 E2 C#3|E4:0 D4:1 C#4:1.5
+D2 A2 -|D4:0 D3:1.5`.split('\n');
+const midi=s=>{const [,n,a,o]=s.match(/([A-G])([#b]?)(\d)/);return {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n]+(a==='#')-(a==='b')+12*(+o+1)};
+function tone(m){ // 해머로 친 현: 배음마다 따로 줄어들고, 두 줄이 살짝 어긋나 맥놀이가 생김
+  const f=440*2**((m-69)/12),n=SR*4.8|0,d=new Float32Array(n),r=seed(m);
+  for(let k=1;k<=18;k++){const fk=f*k*Math.sqrt(1+.00032*k*k);if(fk>5200)break;
+    const a=(Math.abs(Math.sin(Math.PI*k/7.4))+.06)*k**-.85*Math.exp(-fk/1250),ts=3.6*(110/f)**.38/(1+.2*(k-1)),q1=Math.exp(-1/(SR*ts*.2)),q2=Math.exp(-1/(SR*ts));
+    for(const dt of [-.00035,.0004]){const w=2*Math.PI*fk*(1+dt)/SR,c=2*Math.cos(w),p=r()*6.28;let y1=Math.sin(p-w),y2=Math.sin(p-2*w),e1=.68*a,e2=.32*a;const N=Math.min(n,ts*Math.log(Math.max(2,a*.32/2e-5))*SR|0);for(let i=0;i<N;i++){const y=c*y1-y2;y2=y1;y1=y;d[i]+=y*(e1+e2);e1*=q1;e2*=q2}}}
+  let h=0,pk=0;for(let i=0;i<n;i++){const t=i/SR;if(t<.05){h+=.09*((r()*2-1)-h);d[i]+=h*.5*Math.exp(-t/.012)}d[i]*=Math.min(1,t/.005)*Math.min(1,(n-i)/3200);if(t<.4)pk+=d[i]*d[i]}
+  pk=.16/Math.sqrt(pk/(SR*.4));for(let i=0;i<n;i++)d[i]*=pk;return d}
+async function piano(){
+  const beat=1.06,at=[0],r=seed(1692);SONG.forEach((_,i)=>at.push(at[i]+3*beat*(i%8===7?1.09:i%4===3?1.035:1)));
+  const len=at[SONG.length],oc=new OfflineAudioContext(2,(len+5)*SR|0,SR),dry=oc.createGain(),rv=oc.createConvolver(),wet=oc.createGain();rv.normalize=false;rv.buffer=hall(oc,3.4);wet.gain.value=.5;dry.connect(oc.destination);dry.connect(rv);rv.connect(wet);wet.connect(oc.destination);
+  const T={};
+  const hit=async(name,t,end,v)=>{const m=midi(name);if(!T[m]){const b=oc.createBuffer(1,SR*4.8|0,SR);b.copyToChannel(tone(m),0);T[m]=b;await wait(0)}
+    const s=oc.createBufferSource(),g=oc.createGain(),lp=oc.createBiquadFilter(),pn=oc.createStereoPanner();s.buffer=T[m];t+=r()*.022;v*=.92+r()*.16;lp.frequency.value=700+3600*v;lp.Q.value=.3;pn.pan.value=Math.max(-.5,Math.min(.5,(m-57)/38));
+    g.gain.value=v;g.gain.setValueAtTime(v,end);g.gain.setTargetAtTime(0,end,.16);s.connect(lp);lp.connect(g);g.connect(pn);pn.connect(dry);s.start(t);s.stop(Math.min(end+1.2,t+4.7))};
+  for(let i=0;i<SONG.length;i++){const [l,m]=SONG[i].split('|'),t=at[i],b=(at[i+1]-t)/3,end=at[i+1]+.12,low=i>=16&&i<20,arch=.9+.18*Math.sin(Math.PI*((i%8)+.5)/8);
+    for(const [j,x] of l.split(' ').entries())if(x!=='-')await hit(x,t+j*b,low&&i<19&&j<1?t+2*b+.06:end,[.62,.32,.34][j]*arch);
+    const M=m.split(' ').map(x=>x.split(':'));for(const [n,p] of M){const k=midi(n),nx=M.find(q=>+q[1]>+p&&(!low||(midi(q[0])>60)===(k>60)));await hit(n,t+p*b,nx?t+nx[1]*b+(low?.06:.4):end,(low&&k>60?.3:.6)*arch)}
+    // 아주 옅은 저음 현: 피아노 사이의 빈 곳을 채움
+    if(i%2===0){const f=440*2**((midi(l.split(' ')[0])+12-69)/12),e=at[Math.min(i+2,SONG.length)],g=oc.createGain(),lp=oc.createBiquadFilter();lp.frequency.value=420;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+1.8);g.gain.setValueAtTime(.022,e-.8);g.gain.linearRampToValueAtTime(0,e+1.2);for(const c of [-5,4]){const o=oc.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=c;o.connect(lp);o.start(t);o.stop(e+1.3)}lp.connect(g);g.connect(dry)}}
+  return fold(oc,len)}
+
+/* 자연음을 울림에 통과시켜 반복 구간으로 마무리 */
+async function room(ch,len,mix){const oc=new OfflineAudioContext(2,(len+2.5)*SR|0,SR),b=oc.createBuffer(2,ch[0].length,SR);b.copyToChannel(ch[0],0);b.copyToChannel(ch[1],1);const s=oc.createBufferSource(),v=oc.createConvolver(),g=oc.createGain();s.buffer=b;v.normalize=false;v.buffer=hall(oc,2.2);g.gain.value=mix;s.connect(oc.destination);s.connect(v);v.connect(g);g.connect(oc.destination);s.start();return fold(oc,len)}
+async function windy(){ // 창틈으로 휘몰아쳤다 잦아드는 바람: 세기에 따라 음높이가 함께 오르내림
+  const len=36,n=len*SR,X=SR*2,out=[];
+  for(let ch=0;ch<2;ch++){const d=new Float32Array(n),r=seed(31+ch),B=[[130,150,3.2,1,1],[300,340,11,.85,1.5],[620,760,20,.42,2.4]].map(b=>({b,l:0,h:0}));let pk=0,jit=0;
+    const tmp=new Float32Array(n+X);let G=0,co=[];
+    for(let i=0;i<n+X;i++){const t=(i%n)/n*2*Math.PI;
+      if(i%32===0){const s=.5*Math.sin(2*t+.4+ch*.25)+.32*Math.sin(5*t+2+ch*.4)+.2*Math.sin(11*t+1.1)+.1*Math.sin(23*t+ch);G=Math.max(0,Math.min(1,(s+.62)/1.45))**1.5;jit+=.05*((r()*2-1)-jit);co=B.map(({b})=>{const g=Math.tan(Math.PI*(b[0]+b[1]*G)*(1+jit*.25)/SR),k=1/b[2];return [g,k,1/(1+g*(g+k)),b[3]*(.05+G**b[4])*Math.sqrt(b[2])]})}
+      pk+=.12*((r()*2-1)-pk);let y=0;for(let j=0;j<3;j++){const q=B[j],[g,k,a,v]=co[j],hp=(pk-(g+k)*q.l-q.h)*a,bp=g*hp+q.l,lp=g*bp+q.h;q.l=g*hp+bp;q.h=g*bp+lp;y+=bp*v}tmp[i]=y}
+    for(let i=0;i<n;i++)d[i]=i<X?tmp[i]*Math.sin(i/X*Math.PI/2)+tmp[i+n]*Math.cos(i/X*Math.PI/2):tmp[i];out.push(d);await wait(0)}
+  return room(out,len,.35)}
+async function rainy(){ // 쉬익 하는 잡음 대신 빗방울을 하나씩 떨어뜨림: 잔비, 창과 지붕을 때리는 방울, 처마에서 똑똑 떨어지는 물, 먼 천둥
+  const len=44,n=len*SR,r=seed(77),out=[new Float32Array(n),new Float32Array(n)];
+  const drop=(t,f,tau,a,p,up=0)=>{const i0=t*SR|0,m=Math.min(tau*7*SR|0,n),gl=Math.cos(p*1.57),gr=Math.sin(p*1.57);let ph=0;for(let i=0;i<m;i++){const s=i/SR,e=a*Math.exp(-s/tau)*Math.min(1,i/6);ph+=2*Math.PI*f*(1+up*s)/SR;const y=e*Math.sin(ph),k=(i0+i)%n;out[0][k]+=y*gl;out[1][k]+=y*gr}};
+  const amp=()=>Math.min(6,(1-r())**-.55)*.16,sw=t=>.62+.38*Math.sin(t/len*2*Math.PI*2+1)*Math.sin(t/len*2*Math.PI*3);
+  for(let i=0;i<len*230;i++){const t=r()*len;if(r()<sw(t))drop(t,1500+r()*r()*3600,.0012+r()*.002,amp()*.62,r())}await wait(0);
+  for(let i=0;i<len*46;i++){const t=r()*len;if(r()<sw(t))drop(t,650+r()*1300,.003+r()*.006,amp()*.75,r())}
+  for(let i=0;i<len*9;i++)drop(r()*len,260+r()*420,.007+r()*.010,amp()*.42,.2+r()*.6);await wait(0);
+  for(let t=.6;t<len-.5;t+=.75+r()*1.5){const f=620+r()*420,p=.25+r()*.5;drop(t,f,.03,.42,p,9);if(r()<.45)drop(t+.11+r()*.07,f*1.28,.02,.2,p,9)}
+  for(const [t0,a] of [[7,1],[27,.7]]){let y=0,z=0;const m=8*SR;for(let i=0;i<m;i++){const s=i/SR,e=a*Math.min(1,s/.5)*Math.exp(-s/2.1)*(.55+.45*Math.sin(s*4.1+Math.sin(s*2.3)*2));y+=.05*((r()*2-1)-y);z+=.045*(y-z);const v=z*e*3.4,k=(t0*SR+i)%n;out[0][k]+=v;out[1][(k+190)%n]+=v}}
+  return room(out,len,.3)}
+const LOOP={},MAKE={piano,wind:windy,rain:rainy},loop=k=>LOOP[k]??=MAKE[k]().catch(e=>{delete LOOP[k];throw e});
+
 async function buf(k,c=S.vc){const id=c+k;if(bufs[id])return bufs[id];const s=atob((await voice(c))[k]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return bufs[id]=await new Promise((y,n)=>ctx.decodeAudioData(a.buffer,y,n))}
 let sq=0;const hush=()=>{sq++;try{cur?.stop()}catch{}cur=null;TTS?.cancel()};
-const duck=(v,t)=>bg?.gain.gain.setTargetAtTime(v,ctx.currentTime,t);
-function chime(){const t=ctx.currentTime+.02;for(const [h,v] of [[523.3,.16],[784,.1],[1046.5,.03]]){const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.value=h;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.03);e.gain.exponentialRampToValueAtTime(.0001,t+1.3);o.connect(e);e.connect(vg);o.start(t);o.stop(t+1.4)}}
+const duck=(v,t)=>{if(bg){bg.a.gain.setTargetAtTime(v,ctx.currentTime,t);bg.m.gain.setTargetAtTime(v<1?.36:1,ctx.currentTime,t)}};
+function chime(){const t=ctx.currentTime+.02;for(const [h,v] of [[587.3,.15],[880,.08],[293.7,.09]]){const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.value=h;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.03);e.gain.exponentialRampToValueAtTime(.0001,t+1.3);o.connect(e);e.connect(vg);o.start(t);o.stop(t+1.4)}}
 async function say(k){ // 배경음을 먼저 낮추고 → 종소리 → 말. 말이 배경음에 묻히거나 첫마디가 잘리지 않게 하는 순서
   hush();const q=sq,no=()=>q!==sq;let b=null;
   if(ctx&&ctx.state!=='running')await Promise.race([ctx.resume(),wait(600)]);
@@ -306,22 +386,12 @@ async function say(k){ // 배경음을 먼저 낮추고 → 종소리 → 말. �
   else await speak(k);
   if(no())return;lastEnd=performance.now();await wait(200);if(!no())duck(1,.6);
 }
-function bgOn(){ // 바람 + 낮은 울림 + 드문 종소리
-  if(!ctx||bg)return;
-  const g=ctx.createGain(),out=ctx.createGain();out.gain.value=0;out.gain.setTargetAtTime(.75,ctx.currentTime,1);g.connect(out);out.connect(bgv);
-  const L=ctx.sampleRate*7,nb=ctx.createBuffer(1,L,ctx.sampleRate),d=nb.getChannelData(0);let y=0;for(let i=0;i<L;i++){y=(y+.03*(Math.random()*2-1))/1.02;d[i]=y*4}
-  for(let i=0;i<9600;i++){const f=i/9600;d[i]=d[i]*f+d[L-9600+i]*(1-f)}
-  const on=[],node=(n,...to)=>{to.reduce((a,b)=>(a.connect(b),b),n);n.start?.();on.push(n);return n};
-  const w=ctx.createBufferSource();w.buffer=nb;w.loop=true;w.loopEnd=(L-9600)/ctx.sampleRate;const f=ctx.createBiquadFilter(),wg=ctx.createGain();
-  if(S.bt==='rain'){f.type='highshelf';f.frequency.value=900;f.gain.value=22;wg.gain.value=.5;node(w,f,wg,g);bg={gain:g,out,on,iv:0};return}
-  f.type='bandpass';f.frequency.value=520;f.Q.value=.6;wg.gain.value=1.5;node(w,f,wg,g);
-  const o=ctx.createOscillator(),og=ctx.createGain();o.frequency.value=.09;og.gain.value=260;node(o,og);og.connect(f.frequency);
-  for(const hz of [110,110.7,164.8]){const s=ctx.createOscillator(),lp=ctx.createBiquadFilter(),sg=ctx.createGain();s.type='sawtooth';s.frequency.value=hz;lp.frequency.value=420;sg.gain.value=.05;node(s,lp,sg,g)}
-  const N=[440,523.3,587.3,659.3,784,880];let last=0;
-  const bell=()=>{const t=ctx.currentTime;last=(last+1+Math.floor(Math.random()*3))%6;for(const [m,v] of [[1,.12],[2.76,.035]]){const s=ctx.createOscillator(),e=ctx.createGain();s.frequency.value=N[last]*m;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+2.6);s.connect(e);e.connect(g);s.start(t);s.stop(t+2.7)}};
-  bg={gain:g,out,on,iv:S.bt==='mix'?setInterval(bell,1150):0};
-}
-function bgOff(){if(!bg)return;const b=bg;bg=null;clearInterval(b.iv);b.out.gain.setTargetAtTime(0,ctx.currentTime,.5);setTimeout(()=>{b.on.forEach(n=>{try{n.stop()}catch{}});b.out.disconnect()},2600)}
+// 밤에 까는 소리: m=피아노, a=자연음. 만들어지는 대로 서서히 들어옴
+function lay(b,k,to,fade){loop(k).then(buf=>{if(bg!==b||(to===b.a&&k!==S.bt))return;const s=ctx.createBufferSource(),f=ctx.createGain();s.buffer=buf;s.loop=true;f.gain.value=0;f.gain.setTargetAtTime(1,ctx.currentTime,fade);s.connect(f);f.connect(to);s.start();b.on.push({s,f,to})}).catch(()=>{})}
+const fade=(o,t)=>{o.f.gain.cancelScheduledValues(ctx.currentTime);o.f.gain.setTargetAtTime(0,ctx.currentTime,t);o.s.stop(ctx.currentTime+t*7)};
+function bgOn(){if(!ctx||bg)return;const b=bg={on:[],m:ctx.createGain(),a:ctx.createGain()};b.m.connect(mg);b.a.connect(bgv);lay(b,'piano',b.m,.5);lay(b,S.bt,b.a,1.2)}
+function bgOff(){if(!bg)return;const b=bg;bg=null;b.on.forEach(o=>fade(o,.7))}
+function bgSwap(){if(!bg)return;const b=bg;b.on=b.on.filter(o=>o.to!==b.a||fade(o,.4));lay(b,S.bt,b.a,.5)}
 
 /* ── 화면 ── */
 let run=0,imm=[];
@@ -403,18 +473,18 @@ let tapCon=()=>{};
 const sec=v=>v?(v>=60?`${Math.floor(v/60)}분${v%60?` ${v%60}초`:''}`:`${v}초`):'제한 없음';
 const TM=[['eye','눈 감는 시간','눈을 감은 뒤 다음 안내까지',[2,3,4,5,6,8,10]],['copT','경찰이 고르는 시간','시간이 지나면 다음으로 넘어가요',[20,30,40,50,60,90,0]],['con','자백 시간','룰북 모래시계는 30초예요',[15,20,30,45,60,90,120]]];
 $('times').innerHTML=TM.map(([k,t,h])=>`<div class="o"><b>${t}</b><small>${h}</small><div class="st" data-k="${k}"><button data-d="-1" aria-label="${t} 줄이기">−</button><output id="${k}O"></output><button data-d="1" aria-label="${t} 늘리기">+</button></div></div>`).join('');
-function opts(){for(const k of ['vv','bv']){$(k).value=S[k];$(k+'O').textContent=S[k]?S[k]+'%':'끔'}
+function opts(){for(const k of ['vv','mv','bv']){$(k).value=S[k];$(k+'O').textContent=S[k]?S[k]+'%':'끔'}
   for(const k of ['bt','vc'])$(k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
   const c=S.vc;voice(c).then(v=>{if(c===S.vc)$('vcN').hidden=!!v.n1});
   for(const [k,,,a] of TM){$(k+'O').textContent=sec(S[k]);const i=a.indexOf(S[k]),[m,p]=document.querySelectorAll(`[data-k=${k}] button`);m.disabled=i<=0;p.disabled=i===a.length-1}
   levels();save()}
 let tryT=0;const tryStop=()=>{clearTimeout(tryT);tryT=0;hush();bgOff();$('tryB').textContent='같이 들어 보기'};
-$('tryB').onclick=async()=>{if(tryT)return tryStop();wake();const me=++run;bgOn();$('tryB').textContent='멈추기';tryT=setTimeout(tryStop,14000);await wait(1800);if(me===run&&tryT)say('n1')};
-for(const k of ['vv','bv'])$(k).oninput=()=>{S[k]=+$(k).value;opts()};
+$('tryB').onclick=async()=>{if(tryT)return tryStop();wake();const me=++run;bgOn();$('tryB').textContent='멈추기';tryT=setTimeout(tryStop,40000);await wait(6000);if(me===run&&tryT)say('n1')};
+for(const k of ['vv','mv','bv'])$(k).oninput=()=>{S[k]=+$(k).value;opts()};
 $('vc').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.vc=v;opts();wake();if(!tryT){++run;say('chk')}else say('n1')};
-$('bt').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.bt=v;opts();if(tryT){bgOff();bgOn()}};
+$('bt').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.bt=v;opts();bgSwap()};
 $('times').onclick=e=>{const d=+e.target.dataset.d;if(!d)return;const k=e.target.parentNode.dataset.k,a=TM.find(t=>t[0]===k)[3];S[k]=a[Math.max(0,Math.min(a.length-1,a.indexOf(S[k])+d))];opts()};
-$('reset').onclick=()=>{Object.assign(S,DEF);opts();if(tryT){bgOff();bgOn()}};
+$('reset').onclick=()=>{Object.assign(S,DEF);opts();bgSwap()};
 document.querySelectorAll('.set').forEach(b=>b.onclick=()=>{opts();show('opts')});
 $('optOk').onclick=()=>{++run;tryStop();if(S.scr==='day'){day();show('day')}else{setup();show('setup')}};
 
@@ -447,13 +517,13 @@ two($('stop'),'멈추기','한 번 더 누르면 멈춰요',()=>{++run;choose=nu
 two($('fR'),'모두 기본 그림으로 되돌리기','한 번 더 누르면 되돌려요',()=>{F={};fsave();fi=0;faces()});
 two($('fresh'),'새 게임','한 번 더 누르면 처음으로',()=>{S.dead=[];S.cop=false;setup();show('setup')});
 
-setTimeout(()=>voice(S.vc),300);
+setTimeout(()=>voice(S.vc),300);setTimeout(()=>loop('piano').then(()=>loop(S.bt)).catch(()=>{}),1500);
 /* 무음 반복 재생: 아이폰 무음 모드에서도 배경음이 나오게 함 */
 {const n=8000,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);$('awake').src=URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}))}
 /* 아이폰 홈 화면 아이콘은 PNG만 되므로 icon.svg를 그려서 넣음 */
 {const m=new Image();m.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(m,0,0,180,180);const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.append(l)}catch{}};m.src='icon.svg'}
 const start=d=>{let s=d?.sel?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(s?.bgm===false&&s.bv==null)s.bv=0; // 예전 저장값(배경음 끔) 이어받기
+  if(s&&s.mv==null){if(s.bv===50)delete s.bv;if(s.bt!=='rain')s.bt='wind'} // 피아노가 없던 때의 저장값 이어받기
   if(s&&Array.isArray(s.sel))S={...S,...s,sel:s.sel.filter(i=>P[i]),dead:(s.dead||[]).filter(i=>P[i])};
   const at=S.scr;setup();if(at==='day'&&S.sel.length){day();show('day')}else show('setup')};
 start();
