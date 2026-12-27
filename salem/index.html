@@ -282,10 +282,11 @@ const speak=k=>new Promise(r=>{const u=new SpeechSynthesisUtterance(L[k]),v=koVo
 /* ── 소리 ── */
 let ctx=null,master,vg,cur=null,lastEnd=0;const bufs={};
 const vGain=()=>(S.vv/70)**2,levels=()=>{if(ctx)vg.gain.setTargetAtTime(vGain(),ctx.currentTime,.05)};
-let all=null,files={}; // voice.json = {목소리이름:{문장키:mp3}}
+let all=null,files={},loaded=false; // voice.json = {목소리이름:{문장키:mp3}}
 const db=(m,f)=>new Promise((y,n)=>{const o=indexedDB.open('salem',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onerror=n;o.onsuccess=()=>{const t=o.result.transaction('f',m),r=f(t.objectStore('f'));t.oncomplete=()=>y(r.result);t.onerror=n}});
 const good=v=>v&&typeof v==='object'&&Object.values(v).some(x=>x&&typeof x.n1==='string');
-const load=()=>all??=(async()=>{for(let n=0;;n++){try{const r=await fetch('voice.json');if(r.status===404){const v=await db('readonly',s=>s.get('voice')).catch(()=>null);return files=good(v)?v:{}}if(!r.ok)throw 0;const v=await r.json();return files=good(v)?v:{}}catch{if(n>1){all=null;return {}}await wait(800)}}})();
+const load=()=>all??=(async()=>{let v=null;for(let n=0;n<3&&!v;n++){try{const r=await fetch('voice.json');if(r.status===404)break;if(!r.ok)throw 0;const x=await r.json();if(good(x)){v=x;db('readwrite',s=>s.put(x,'voice')).catch(()=>{})}else break}catch{await wait(800)}}
+  if(!v){const x=await db('readonly',s=>s.get('voice')).catch(()=>null);if(good(x))v=x}files=v||{};loaded=true;if(!v)setTimeout(()=>all=null,20000);return files})(); // 받은 목소리는 폰에도 저장해 두고, 인터넷이 끊기면 그걸 씀
 const vname=()=>files[S.vc]?S.vc:Object.keys(files)[0],voice=async()=>{await load();return files[vname()]||{}};
 function wake(){ // 버튼을 누른 순간에만 불러야 브라우저가 소리를 허용함
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -295,7 +296,7 @@ function wake(){ // 버튼을 누른 순간에만 불러야 브라우저가 소�
     const kb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),kd=kb.getChannelData(0);for(let i=0;i<kd.length;i++)kd[i]=(Math.random()-.5)*.0012;const ks=ctx.createBufferSource();ks.buffer=kb;ks.loop=true;ks.connect(ctx.destination);ks.start()}}
   if(!bed.getAttribute('src')){bed.src=mute;bed.volume=.5;canVol=bed.volume<.9;bed.volume=1}if(!on)play(); // 누른 순간 한 번 틀어 두면 이후 자동 재생이 허용됨
   ctx?.resume?.();$('awake').play?.().catch(()=>{});
-  if(TTS&&!wake.ok){wake.ok=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;TTS.speak(u)}
+  if(TTS&&!wake.ok&&loaded&&!Object.keys(files).length){wake.ok=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;TTS.speak(u)}
   navigator.wakeLock?.request('screen').catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&S.scr!=='setup'){ctx.resume();$('awake').play?.().catch(()=>{});if(on)play();navigator.wakeLock?.request('screen').catch(()=>{})}});
@@ -339,21 +340,22 @@ const nature=(k,len)=>once('n'+k+(len|0),async()=>{const o=AMB[k],s=await getBuf
 const wav=(n,f)=>{const b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),s=new Int16Array(b,44);w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,MR,true);v.setUint32(28,MR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++)s[i]=f(i)*32767;return new Blob([b],{type:'audio/wav'})};
 const mGain=()=>(S.mv/60)**1.5*1.25,bGain=()=>(S.bv/40)**1.5*.42;
 let tune=null,pend=null,on=false,talk=false,canVol=true,vol=1,last=-1,stuck=0;
-const mute=URL.createObjectURL(wav(MR,()=>0)),VER='1|',tag=()=>[S.pc,S.bt,S.mv,S.bv].join();
+const mute=URL.createObjectURL(wav(MR,()=>0)),VER='2|',REP=3,tag=()=>[S.pc,S.bt,S.mv,S.bv].join();
 function note(t){const e=$('bedN');if(e)e.textContent=t||(tune?'밤 음악 준비가 끝났어요':`밤 음악을 준비하고 있어요 ${Math.min(99,Math.round(step.n/step.of*100))}%`)}
 function prep(){const k=tag();if(tune?.k===k)return Promise.resolve(tune);if(pend?.k===k)return pend.p;
   const p=(async()=>{const old=tune,set=(b,len)=>{tune={k,u:URL.createObjectURL(b),len,pc:S.pc,at:old?.pc===S.pc?old.at:0};note();if(on)put();if(old)setTimeout(()=>URL.revokeObjectURL(old.u),4000);return tune};
   const c=await db('readonly',s=>s.get('tune')).catch(()=>0);if(c?.k===VER+k&&c.b?.size>1e5)return set(c.b,c.len); // 지난번에 만들어 둔 음악
-  const m=await piano(S.pc),len=m.length/MR;let a=null;try{a=await nature(S.bt,len)}catch{}if(k!==tag())return prep();const g=mGain(),h=a?bGain():0,b=wav(m.length,i=>Math.tanh(m[i]*g+(a?a[i]*h:0)));if(a)db('readwrite',s=>s.put({k:VER+k,b,len},'tune')).catch(()=>{});return set(b,len)})();
+  const m=await piano(S.pc),len=m.length/MR;let a=null;try{a=await nature(S.bt,len)}catch{}if(k!==tag())return prep();const g=mGain(),h=a?bGain():0,n=m.length,mix=new Float32Array(n);for(let i=0;i<n;i++)mix[i]=Math.tanh(m[i]*g+(a?a[i]*h:0));const b=wav(n*REP,i=>mix[i%n]);if(a)db('readwrite',s=>s.put({k:VER+k,b,len},'tune')).catch(()=>{});return set(b,len)})();
   pend={k,p};p.catch(()=>{note('밤 음악을 불러오지 못했어요. 인터넷 연결을 확인해 주세요');pend=null});return p}
-function put(){const same=bed.dataset.pc===S.pc&&bed.dataset.on,at=same?bed.currentTime:tune.at||0;bed.src=tune.u;bed.dataset.pc=S.pc;bed.dataset.on=1;try{bed.currentTime=Math.min(at,tune.len-1)}catch{}play()}
+function put(){const same=bed.dataset.pc===S.pc&&bed.dataset.on,at=same?bed.currentTime:(tune.at||0)%tune.len;bed.src=tune.u;bed.dataset.pc=S.pc;bed.dataset.on=1;try{bed.currentTime=at}catch{}play()}
 const play=()=>{const p=bed.play();p?.catch?.(()=>{})};
 const glide=(to,ms)=>{if(!canVol)return;const from=bed.volume,t0=performance.now(),id=glide.id=(glide.id||0)+1;const f=()=>{if(id!==glide.id)return;const u=Math.min(1,(performance.now()-t0)/ms);bed.volume=Math.max(0,Math.min(1,from+(to-from)*u));if(u<1)setTimeout(f,30)};f()};
 function bgOn(){on=true;last=-1;stuck=0;if(tune){glide(1,10);put()}else{play();prep().catch(()=>{})}}
 function bgOff(){if(!on)return;on=false;if(tune)tune.at=bed.currentTime;const stop=()=>{if(!on){bed.pause();delete bed.dataset.on}};if(canVol){glide(0,900);setTimeout(stop,950)}else setTimeout(stop,250)}
 const bgSwap=()=>{clearTimeout(bgSwap.t);bgSwap.t=setTimeout(()=>prep().catch(()=>{}),250)};
-// 파수꾼: 0.4초마다 음악이 정말 흐르는지 보고, 멈췄으면 바로 다시 틂
-setInterval(()=>{if(ctx&&ctx.state!=='running'&&(on||S.scr==='day'))ctx.resume?.().catch?.(()=>{});if(!on||talk||!tune)return;if(bed.paused){play();return}if(bed.currentTime===last){if(++stuck>3){stuck=0;tune.at=last;delete bed.dataset.on;put()}}else stuck=0;last=bed.currentTime},400);
+bed.addEventListener('pause',()=>{if(on&&!talk&&tune)play()}); // 전화·알림 등으로 멈추면 그 즉시 다시 틂
+// 파수꾼: 위에서 놓친 경우를 대비해 음악이 정말 흐르는지 계속 봄
+setInterval(()=>{if(ctx&&ctx.state!=='running'&&(on||S.scr==='day'))ctx.resume?.().catch?.(()=>{});if(!on||talk||!tune)return;if(bed.paused){play();return}if(bed.currentTime===last){if(++stuck===4)play();else if(stuck>9){stuck=0;tune.at=last;delete bed.dataset.on;put()}}else stuck=0;last=bed.currentTime},400);
 const flowing=async ms=>{const t0=performance.now();while(performance.now()-t0<ms){if(!bed.paused&&bed.dataset.on&&bed.currentTime>.05)return true;await wait(80)}return false};
 
 async function buf(k){const id=vname()+k;if(bufs[id])return bufs[id];const s=atob((await voice())[k]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return bufs[id]=await new Promise((y,n)=>ctx.decodeAudioData(a.buffer,y,n))}
@@ -461,7 +463,7 @@ function opts(){for(const k of ['vv','mv','bv']){$(k).value=S[k];$(k+'O').textCo
   for(const [k,,,a] of TM){$(k+'O').textContent=sec(S[k]);const i=a.indexOf(S[k]),[m,p]=document.querySelectorAll(`[data-k=${k}] button`);m.disabled=i<=0;p.disabled=i===a.length-1}
   levels();save()}
 const VN={h:'이야기꾼 여자',m:'낮은 남자'},vox=()=>load().then(()=>{const k=Object.keys(files);$('vcN').hidden=k.length>0;$('vc').hidden=k.length<2;$('vc').style.gridTemplateColumns=`repeat(${k.length||1},minmax(0,1fr))`;$('vc').innerHTML=k.map(x=>`<button data-v="${VN[x]?x:''}" aria-pressed="${x===vname()}">${VN[x]||'목소리'}</button>`).join('')});
-$('vcI').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const v=JSON.parse(await f.text());if(!good(v))throw 0;await db('readwrite',s=>s.put(v,'voice'));files=v;all=Promise.resolve(v);vox();wake();++run;say('chk')}catch{$('vcL').textContent='이 파일은 쓸 수 없어요. voice.json을 골라 주세요'}};
+$('vcI').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const v=JSON.parse(await f.text());if(!good(v))throw 0;await db('readwrite',s=>s.put(v,'voice'));files=v;loaded=true;all=Promise.resolve(v);vox();wake();++run;say('chk')}catch{$('vcL').textContent='이 파일은 쓸 수 없어요. voice.json을 골라 주세요'}};
 let tryT=0;const tryStop=()=>{clearTimeout(tryT);tryT=0;hush();bgOff();$('tryB').textContent='같이 들어 보기'};
 $('tryB').onclick=async()=>{if(tryT)return tryStop();wake();const me=++run;bgOn();$('tryB').textContent='멈추기';tryT=setTimeout(tryStop,60000);await Promise.race([prep().catch(()=>{}),wait(20000)]);await wait(6000);if(me===run&&tryT)say('n1')};
 for(const k of ['vv','mv','bv'])$(k).oninput=()=>{S[k]=+$(k).value;opts();if(k!=='vv')bgSwap()};
